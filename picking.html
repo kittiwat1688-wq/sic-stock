@@ -53,10 +53,10 @@
   .sp span b{color:var(--tx)}
   .act{grid-column:1/-1;display:flex;gap:6px;align-items:center;margin-top:6px}
   .act .ic{font-size:13px;padding:7px 9px}
-  .stp{display:flex;align-items:center;gap:0;margin-left:auto}
+  .stp{display:flex;align-items:center;gap:10px;margin-left:auto}
   .stp button{width:38px;margin:0;padding:7px 0;border-radius:0;background:var(--sec);font-size:18px;line-height:1}
-  .stp button:first-child{border-radius:10px 0 0 10px}.stp button:last-child{border-radius:0 10px 10px 0}
-  .stp input.qty{width:52px;padding:6px 2px;text-align:center;border-radius:0;font-size:17px;font-weight:700;border-left:0;border-right:0}
+  .stp button{border-radius:10px!important;width:44px}
+  .stp input.qty{width:64px;padding:7px 2px;text-align:center;border-radius:10px;font-size:18px;font-weight:700}
   .act .full{background:var(--ok)}
   .cov{max-width:100%;max-height:60vh;display:block;margin:8px auto;border-radius:8px}
   .tabs{display:flex;gap:6px;margin-top:12px}.tabs button{margin:0;padding:9px;font-size:14px;background:var(--card);border:1px solid var(--line);color:var(--tx)}
@@ -112,7 +112,8 @@
     <label>เลขที่ใบหยิบสินค้า</label>
     <input id="slipNo" inputmode="numeric" autocomplete="off" placeholder="เช่น 2612020003 (ยิงบาร์โค้ดบนใบได้)">
     <button id="btnOpen">เปิดใบหยิบ</button>
-    <h2>ใบหยิบในระบบ</h2>
+    <div class="row" style="align-items:center;margin-top:16px"><h2 style="flex:2;margin:0" id="slipHead">ใบหยิบของฉัน</h2>
+      <div class="tabs" id="slipTabs" style="flex:3;margin:0"><button class="on" data-st="open">ยังไม่เสร็จ</button><button data-st="done">เสร็จแล้ว</button></div></div>
     <div id="slipList" class="muted">กำลังโหลด…</div>
     <p style="margin-top:24px"><a href="#" id="lnkImport" class="muted">⚙ แอดมิน: นำเข้าใบหยิบจากไฟล์ .xls</a></p>
   </section>
@@ -146,7 +147,7 @@
       <div class="bar"><div id="pBar"></div></div>
     </div>
     <div class="tabs">
-      <button class="on" data-t="miss">ยังขาด</button><button data-t="done">ครบแล้ว</button><button data-t="all">ทั้งหมด</button>
+      <button class="on" data-t="miss">ยังขาด <span id="cMiss"></span></button><button data-t="done">✔ หยิบแล้ว <span id="cDone"></span></button><button data-t="all">ทั้งหมด <span id="cAll"></span></button>
     </div>
     <input id="search" placeholder="ค้นหาชื่อ / บาร์โค้ด / รหัส" style="margin-top:8px">
     <div id="list"></div>
@@ -164,6 +165,7 @@
     <h1>⚙ นำเข้าใบหยิบ</h1>
     <p class="muted">เลือกไฟล์ใบหยิบ (.xls จากระบบ หรือ .xlsx) ระบบอ่านภาษาไทยให้เอง แล้วเติมบาร์โค้ด/ราคาจากชีต "สินค้า"</p>
     <label>PIN แอดมิน</label><input id="admPin" type="password" inputmode="numeric">
+    <label>มอบให้ (รหัสพนักงาน · หลายคนคั่นด้วย , · เว้นว่าง = ทุกคนเห็น)</label><input id="impAssign" autocapitalize="characters" placeholder="เช่น A001, A002">
     <label>ไฟล์ใบหยิบ</label><input id="impFile" type="file" accept=".xls,.xlsx">
     <div id="impPreview" class="muted" style="margin-top:10px"></div>
     <button id="btnImport" class="green" disabled>นำเข้าสู่ Google Sheet</button>
@@ -175,7 +177,7 @@
   <button class="sm sec" id="btnExit">⟵ ใบหยิบอื่น</button>
   <button class="sm red" id="btnFinish" style="flex:2">🏁 จบใบหยิบ &amp; สรุปผล</button>
 </div></div>
-<div id="camBar" class="hide"><div class="in"><div id="reader"></div><button class="x" id="camClose">✖ ปิดกล้อง</button><div class="res" id="camRes"></div></div></div>
+<div id="camBar" class="hide"><div class="in"><div id="reader"></div><button class="x" id="camClose">✖ ปิดกล้อง</button><button class="x" id="camSwitch" style="right:auto;left:6px;background:#334155">🔄 สลับกล้อง</button><div class="res" id="camRes"></div></div></div>
 <div id="modal" class="modal hide"><div class="box" id="modalBox"></div></div>
 <div id="toast" class="hide"></div>
 
@@ -276,10 +278,24 @@ function showSlipPage(){
   $('whoAt').textContent = S.emp.atText + ' น.';
   show('pSlip'); $('slipNo').value=''; setTimeout(()=>$('slipNo').focus(),100);
   $('slipList').textContent = 'กำลังโหลด…';
-  gs('listSlips').then(ls => {
-    $('slipList').innerHTML = ls.length ? ls.map(s => `<div class="slip" data-s="${esc(s.slip)}"><div><b>${esc(s.slip)}</b><div class="muted">คลัง ${esc(s.wh)} · ${s.lines} รายการ · นำเข้า ${esc(s.imp)}</div></div><div style="text-align:right"><b>${s.got}/${s.qty}</b><div class="muted">${s.got>=s.qty?'✅ ครบ':'เล่ม'}</div></div></div>`).join('') : 'ยังไม่มีใบหยิบ — ให้แอดมินนำเข้าก่อน';
-    document.querySelectorAll('.slip').forEach(el => el.onclick = () => { $('slipNo').value = el.dataset.s; $('btnOpen').click(); });
-  }).catch(e => { $('slipList').textContent = 'โหลดไม่ได้: ' + (e.message||e); });
+  $('slipHead').textContent = S.emp.admin ? 'ใบหยิบทั้งหมด (แอดมิน)' : 'ใบหยิบของฉัน';
+  gs('listSlips', S.emp.code).then(ls => { S.slips = ls; drawSlips(); })
+    .catch(e => { $('slipList').textContent = 'โหลดไม่ได้: ' + (e.message||e); });
+}
+S.slipTab = 'open';
+document.querySelectorAll('#slipTabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#slipTabs button').forEach(x => x.classList.remove('on')); b.classList.add('on'); S.slipTab = b.dataset.st; drawSlips();
+});
+function drawSlips(){
+  const done = s => s.status === 'จบแล้ว';
+  const ls = (S.slips || []).filter(s => S.slipTab === 'done' ? done(s) : !done(s));
+  const badge = s => done(s) ? `<span class="pill" style="background:var(--ok);color:#fff">จบแล้ว</span>` : s.status === 'กำลังหยิบ' ? `<span class="pill" style="background:var(--warn);color:#111">กำลังหยิบ</span>` : `<span class="pill">ยังไม่เริ่ม</span>`;
+  $('slipList').innerHTML = ls.length ? ls.map(s => `<div class="slip" data-s="${esc(s.slip)}"><div style="min-width:0"><b>${esc(s.slip)}</b> ${badge(s)}
+      <div class="muted">คลัง ${esc(s.wh)} · ${s.lines} รายการ · นำเข้า ${esc(s.imp)}${s.assign ? ' · มอบให้ ' + esc(s.assign) : S.emp.admin ? ' · ทุกคนเห็น' : ''}${done(s) && s.by ? '<br>จบโดย ' + esc(s.by) + ' ' + esc(s.done) : ''}</div>
+      ${s.file ? `<a href="${esc(s.file)}" target="_blank" rel="noopener" class="muted" style="color:var(--acc)" onclick="event.stopPropagation()">📄 เปิดไฟล์แยกของใบนี้</a>` : ''}</div>
+      <div style="text-align:right"><b>${s.got}/${s.qty}</b><div class="muted">เล่ม</div></div></div>`).join('')
+    : `<p class="muted">${S.slipTab === 'done' ? 'ยังไม่มีใบที่จบแล้ว' : (S.emp.admin ? 'ยังไม่มีใบหยิบค้าง — นำเข้าได้ที่ ⚙ ด้านล่าง' : 'ยังไม่มีใบหยิบที่มอบให้คุณ')}</p>`;
+  document.querySelectorAll('.slip[data-s]').forEach(el => el.onclick = () => { $('slipNo').value = el.dataset.s; $('btnOpen').click(); });
 }
 $('slipNo').addEventListener('keydown', e => { if (e.key==='Enter') $('btnOpen').click(); });
 $('btnOpen').onclick = async () => {
@@ -478,17 +494,51 @@ async function toggleCam(){
   unlockAudio();
   if (S.cam) { await stopCam(); return focusInput(); }
   if (!window.Html5Qrcode) return toast('โหลดตัวอ่านกล้องไม่สำเร็จ');
-  $('camBar').classList.remove('hide'); $('camRes').textContent = 'เล็งบาร์โค้ดหลังปก';
-  const F = Html5QrcodeSupportedFormats;
-  S.cam = new Html5Qrcode('reader', { formatsToSupport:[F.EAN_13,F.EAN_8,F.CODE_128,F.CODE_39,F.UPC_A,F.UPC_E,F.QR_CODE], verbose:false });
+  $('camBar').classList.remove('hide'); $('camRes').textContent = 'เล็งบาร์โค้ดหลังปก ห่างประมาณ 10-15 ซม.';
   try{
-    await S.cam.start({ facingMode:'environment' }, { fps:12, qrbox:{ width:280, height:140 } }, code => {
-      const now = Date.now(); if (code===S.lastCam.code && now-S.lastCam.t<1500) return; S.lastCam={code,t:now}; handle(code);
-    });
+    await startCam(await pickCamera());
     $('btnCam').textContent = '✖ ปิดกล้อง'; $('btnCam').classList.add('on');
     setTimeout(() => { document.body.style.paddingTop = $('camBar').offsetHeight + 'px'; }, 400);
   }catch(e){ S.cam=null; $('camBar').classList.add('hide'); toast('เปิดกล้องสดไม่ได้ ใช้ 📸 ถ่ายรูป แทน'); }
 }
+/** รายชื่อกล้องหลัง เรียง: กล้องหลักก่อน · เลนส์ซูม/มุมกว้างพิเศษ/มาโคร ไว้ท้าย (โฟกัสใกล้ไม่ได้ → เบลอ) */
+async function listBackCams(){
+  if (S.cams) return S.cams;
+  let cams = [];
+  try { cams = await Html5Qrcode.getCameras(); } catch(e) { cams = []; }
+  const back = cams.filter(c => /back|rear|environment|หลัง/i.test(c.label));
+  const pool = back.length ? back : cams;
+  const bad = c => /tele|zoom|ultra|wide|uw|0\.5|macro|depth|3x|5x|10x/i.test(c.label) ? 1 : 0;
+  S.cams = pool.slice().sort((a, b) => bad(a) - bad(b));
+  return S.cams;
+}
+async function pickCamera(){
+  const cams = await listBackCams();
+  const saved = lsGet('pick_cam');
+  if (saved && cams.some(c => c.id === saved)) return saved;
+  return cams.length ? cams[0].id : null;
+}
+async function startCam(camId){
+  const F = Html5QrcodeSupportedFormats;
+  if (!S.cam) S.cam = new Html5Qrcode('reader', { formatsToSupport:[F.EAN_13,F.EAN_8,F.CODE_128,F.CODE_39,F.UPC_A,F.UPC_E,F.QR_CODE], verbose:false,
+    experimentalFeatures:{ useBarCodeDetectorIfSupported:true } });
+  const src = camId ? camId : { facingMode:'environment' };
+  await S.cam.start(src, { fps:15, qrbox:(w,h) => ({ width:Math.floor(Math.min(w*0.9, 360)), height:Math.floor(Math.min(h*0.45, 170)) }),
+      videoConstraints: Object.assign(camId ? { deviceId:{ exact:camId } } : { facingMode:'environment' }, { width:{ ideal:1280 }, height:{ ideal:720 } }) },
+    code => { const now = Date.now(); if (code===S.lastCam.code && now-S.lastCam.t<1500) return; S.lastCam={code,t:now}; handle(code); });
+  S.camId = camId;
+  try { await S.cam.applyVideoConstraints({ advanced:[{ focusMode:'continuous' }] }); } catch(e) {}
+  const cams = S.cams || [], c = cams.find(x => x.id === camId);
+  if (c && cams.length > 1) $('camRes').textContent = `กล้อง ${cams.indexOf(c)+1}/${cams.length} · ถ้าภาพเบลอกด 🔄 สลับกล้อง`;
+}
+$('camSwitch').onclick = async () => {
+  const cams = await listBackCams();
+  if (cams.length < 2) return toast('เครื่องนี้มีกล้องหลังตัวเดียว — ถ้าเบลอให้ถอยห่างขึ้นเล็กน้อย');
+  const i = cams.findIndex(c => c.id === S.camId), next = cams[(i + 1) % cams.length];
+  try { await S.cam.stop(); } catch(e) {}
+  try { await startCam(next.id); lsSet('pick_cam', next.id); toast('เปลี่ยนเป็น ' + (next.label || 'กล้อง ' + ((i+1)%cams.length+1))); }
+  catch(e) { toast('เปิดกล้องนี้ไม่ได้ ลองกดสลับอีกครั้ง'); }
+};
 $('camClose').onclick = () => { stopCam(); focusInput(); };
 $('btnPhoto').onclick = () => { unlockAudio(); $('photoInput').value=''; $('photoInput').click(); };
 $('photoInput').addEventListener('change', async e => {
@@ -507,7 +557,8 @@ function render(){
   $('kZone').textContent = zg+'/'+zq; $('kAll').textContent = ag+'/'+aq; $('kLeft').textContent = zone.filter(miss).length;
   $('pBar').style.width = (zq? zg/zq*100 : 0) + '%'; setSync();
   const s = $('search').value.trim().toLowerCase(), sn = norm(s);
-  let list = zone.filter(it => S.tab==='all' || (S.tab==='miss' ? miss(it) : !miss(it)));
+  $('cMiss').textContent = '(' + zone.filter(miss).length + ')'; $('cDone').textContent = '(' + zone.filter(it => it.got > 0).length + ')'; $('cAll').textContent = '(' + zone.length + ')';
+  let list = zone.filter(it => S.tab==='all' || (S.tab==='miss' ? miss(it) : it.got > 0));   // หยิบแล้ว = มียอด > 0 (รวมที่ยังไม่ครบ) แก้ตัวเลขได้
   if (s) list = list.filter(it => it.t.toLowerCase().includes(s) || norm(it.b).includes(sn) || it.code.toLowerCase().includes(s));
   list.sort((a,b) => cmp(a.loc,b.loc) || cmp(a.t,b.t) || cmp(a.v,b.v));
   $('list').innerHTML = list.length ? list.slice(0,300).map(it => {
@@ -517,8 +568,7 @@ function render(){
       ${it.split ? `<div class="sp">${it.split.split(' · ').map(s => { const k = s.lastIndexOf(' '); return `<span>${esc(s.slice(0,k))} <b>${esc(s.slice(k+1))}</b></span>`; }).join('')}</div>` : ''}
       <div class="m">${it.b?esc(it.b):'<span class="nobc">ไม่มีบาร์โค้ด</span>'} · ${esc(it.code)}</div><div class="p">${it.price!==''&&it.price!=null?'฿'+Number(it.price).toLocaleString():''}</div>
       <div class="act"><button class="ic" data-a="cover">🖼 ปก</button>
-        <div class="stp"><button data-a="minus">−</button><input class="qty" type="number" inputmode="numeric" min="0" max="${it.q}" value="${it.got}" data-a="qty"><button data-a="plus">+</button></div>
-        ${it.got<it.q?'<button class="ic full" data-a="full">✓ ครบ</button>':''}</div></div>`;
+        <div class="stp"><button data-a="minus">−</button><input class="qty" type="number" inputmode="numeric" min="0" max="${it.q}" value="${it.got}" data-a="qty"><button data-a="plus">+</button></div></div></div>`;
   }).join('') : `<p class="muted" style="text-align:center;margin-top:18px">${S.tab==='miss'?'🎉 โซนนี้ไม่มีรายการค้าง':'ไม่มีรายการ'}</p>`;
 }
 /* ======================= ปุ่มบนการ์ด: กล้อง / ปก / กรอกจำนวน ======================= */
@@ -563,7 +613,7 @@ function showCover(it){
 }
 
 function addHist(code, r){ S.hist.unshift({ code, st:r.status, t:r.t||'', v:r.v||'' }); S.hist.length = Math.min(S.hist.length, 200); }
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.tab=b.dataset.t; render(); focusInput(); });
+document.querySelectorAll('.tabs button[data-t]').forEach(b => b.onclick = () => { document.querySelectorAll('.tabs button[data-t]').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.tab=b.dataset.t; render(); focusInput(); });
 $('search').addEventListener('input', render);
 
 /* ======================= จบใบหยิบ ======================= */
@@ -592,7 +642,8 @@ async function finish(){
       </div>
       <h2>แยกตามโซน-แถว</h2><table><tr><th>ที่ตั้ง</th><th class="n">ได้/ต้อง</th><th class="n">ขาด</th></tr>${r.zones.map(z=>`<tr><td>${esc(z.z)}</td><td class="n">${z.got}/${z.q}</td><td class="n">${z.miss||'✓'}</td></tr>`).join('')}</table>
       <h2>รายการที่ขาด</h2>${r.missing.length?`<table><tr><th>ที่ตั้ง / เรื่อง</th><th class="n">ขาด</th></tr>${r.missing.map(m=>`<tr><td>${esc(m.t)} ${m.v?'เล่ม '+esc(m.v):''}<div class="muted">${esc(m.loc)}</div></td><td class="n">${m.miss}</td></tr>`).join('')}</table>`:'<p>🎉 ไม่มี</p>'}
-      <a href="${r.url}" target="_blank"><button class="sec">เปิดชีตสรุปใน Google Sheets</button></a>`;
+      ${r.fileUrl ? `<a href="${r.fileUrl}" target="_blank"><button>📄 เปิดไฟล์แยกของใบนี้</button></a>` : ''}
+      <a href="${r.url}" target="_blank"><button class="sec">เปิดชีตสรุปในฐานรวม</button></a>`;
     show('pSum');
   }catch(e){ err(e); }
   busy('btnFinish');
@@ -644,14 +695,15 @@ async function doImport(replace){
   if (!S.imp) return;
   busy('btnImport','กำลังนำเข้า…');
   try{
-    const r = await gs('importSlip', $('admPin').value, S.imp.slip, S.imp.rows, replace);
+    const r = await gs('importSlip', $('admPin').value, S.imp.slip, S.imp.rows, replace, $('impAssign').value);
     if (r.exists){
       busy('btnImport');
       modal(`<h3>มีใบหยิบ ${esc(S.imp.slip)} อยู่แล้ว (${r.n} รายการ)</h3><p>นำเข้าใหม่จะ <b>ลบของเดิมรวมยอดที่หยิบไปแล้ว</b> ทั้งหมด</p><div class="row"><button class="sec" id="mN">ยกเลิก</button><button class="red" id="mY">แทนที่ของเดิม</button></div>`);
       $('mN').onclick = closeModal; $('mY').onclick = () => { closeModal(); doImport(true); };
       return;
     }
-    $('impPreview').innerHTML = `<p style="color:#4ade80">✅ นำเข้า ${r.added} รายการแล้ว (ใบหยิบ ${esc(S.imp.slip)})</p>` +
+    $('impPreview').innerHTML = `<p style="color:#4ade80">✅ นำเข้า ${r.added} รายการแล้ว (ใบหยิบ ${esc(S.imp.slip)}) · ${r.assign ? 'มอบให้ ' + esc(r.assign) : 'ทุกคนเห็น'}</p>` +
+      (r.fileUrl ? `<p><a href="${esc(r.fileUrl)}" target="_blank" rel="noopener" style="color:var(--acc)">📄 เปิดไฟล์แยกของใบนี้</a></p>` : r.fileErr ? `<p class="muted">สร้างไฟล์แยกไม่ได้: ${esc(r.fileErr)}</p>` : '') +
       (r.noBarcode.length ? `<p style="color:#fca5a5">⚠ ${r.noBarcode.length} รายการไม่มีบาร์โค้ดในชีต "สินค้า" — ยิงไม่ได้จนกว่าจะเติม:<br>${r.noBarcode.map(esc).join(', ')}</p>` : '');
     $('btnImport').disabled = true; S.imp = null; $('impFile').value = '';
   }catch(e){ err(e); }

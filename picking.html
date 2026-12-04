@@ -315,7 +315,7 @@ $('btnOpen').onclick = async () => {
   }catch(e){ err(e); SND.warn(); }
   busy('btnOpen');
 };
-function setItems(items){ S.items = items; S.idx = {}; items.forEach((it,i) => (S.idx[norm(it.b)] = S.idx[norm(it.b)] || []).push(i)); }
+function setItems(items){ S.items = items; S.idx = {}; items.forEach((it,i) => { [norm(it.b), norm(it.code)].filter((k,j,a) => k && a.indexOf(k) === j).forEach(k => (S.idx[k] = S.idx[k] || []).push(i)); }); }   // ยิงบาร์โค้ด หรือรหัสสินค้า ก็เจอ
 
 /* ======================= ตัวกรองที่ตั้ง ======================= */
 const LV = [['wh','fWh','wh'],['zone','fZone','zone'],['row','fRow','rw'],['pile','fPile','pile']];
@@ -461,8 +461,21 @@ function applyServer(q, r){
   if (q.type==='scan' && (q.ls==='OK'||q.ls==='ครบแล้ว') && r.status==='เกินจำนวน') {
     if (q.local!=null && q.local!==i) S.items[q.local].got = Math.max(0, S.items[q.local].got-1);
     feedback(r, q.code); addHist(q.code, Object.assign({}, r, {status:'เกินจำนวน (คนอื่นหยิบไปแล้ว)'}));
+    takenAlert(r);
   } else if (q.local!=null && i>=0 && q.local!==i) refresh(true);
   buildFilters(); render();
+}
+/** เครื่องอื่นหยิบเล่มนี้ครบไปก่อนแล้ว → เด้งเต็มจอ + สั่น ต้องกดรับทราบก่อนยิงต่อ */
+function takenAlert(r){
+  try{ navigator.vibrate && navigator.vibrate([300,120,300,120,300]); }catch(e){}
+  SND.over(); setTimeout(() => SND.over(), 450);
+  modal(`<div style="text-align:center"><div style="font-size:54px;line-height:1">⛔</div>
+    <h3 style="color:#ef4444;margin:8px 0">เล่มนี้คนอื่นหยิบไปแล้ว</h3>
+    <p style="font-size:18px;margin:6px 0"><b>${esc(r.t||'')}</b>${r.v?' · เล่ม '+esc(r.v):''}</p>
+    <p class="muted">ต้องหยิบ ${r.q||0} · หยิบครบแล้ว ${r.got||0}${r.loc?' · ที่ตั้ง '+esc(r.loc):''}</p>
+    <p style="font-size:20px;font-weight:700;margin:14px 0">📚 วางเล่มนี้คืนชั้น</p>
+    <button class="red" id="mTaken" style="width:100%;font-size:18px">รับทราบ วางคืนแล้ว</button></div>`);
+  $('mTaken').onclick = () => { closeModal(); focusInput(); };
 }
 function setSync(msg){ $('sync').textContent = msg || (S.queue.length ? '⏳ รอส่ง ' + S.queue.length : '✓ ซิงค์แล้ว'); }
 async function refresh(force){

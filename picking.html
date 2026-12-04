@@ -69,6 +69,8 @@
   button.cam{margin-top:10px;padding:18px;font-size:20px;background:var(--acc);border-radius:14px}button.cam.on{background:var(--bad)}
   .thm{width:auto;margin:0;padding:6px 10px;font-size:15px;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:20px}
   .nobc{color:var(--soft)}
+  .dhead{margin:14px 0 2px;font-weight:700;color:var(--acc);font-size:14px}
+  .editbar{background:#f59e0b;color:#111;border-radius:10px;padding:8px 10px;margin:6px 0;font-weight:700;font-size:14px}
   .slip{background:var(--card);border-radius:12px;padding:12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
   .slip b{font-size:17px}
   .foot{position:fixed;left:0;right:0;bottom:0;background:var(--foot);border-top:1px solid var(--line);padding:8px 16px}
@@ -95,7 +97,9 @@
     <div class="clock" id="clock">--:--</div>
     <p class="muted" style="text-align:center" id="today"></p>
     <label>รหัสพนักงาน</label>
-    <input id="empCode" autocomplete="off" autocapitalize="characters" placeholder="พิมพ์หรือยิงบัตรพนักงาน">
+    <input id="empCode" autocomplete="username" autocapitalize="characters" placeholder="พิมพ์หรือยิงบัตรพนักงาน">
+    <label>รหัสผ่าน</label>
+    <input id="empPw" type="password" autocomplete="current-password" placeholder="รหัสผ่านของคุณ (แอดมินเป็นคนตั้งให้)">
     <button id="btnLogin">เข้าระบบ (บันทึกเวลาเริ่มงาน)</button>
     <details id="cfgBox" style="margin-top:22px">
       <summary class="muted">⚙ ตั้งค่าการเชื่อม Google Sheet (แอดมิน)</summary>
@@ -114,13 +118,15 @@
     <button id="btnOpen">เปิดใบหยิบ</button>
     <div class="row" style="align-items:center;margin-top:16px"><h2 style="flex:2;margin:0" id="slipHead">ใบหยิบของฉัน</h2>
       <div class="tabs" id="slipTabs" style="flex:3;margin:0"><button class="on" data-st="open">ยังไม่เสร็จ</button><button data-st="done">เสร็จแล้ว</button></div></div>
+    <div class="row" style="align-items:center;margin-top:8px"><label style="flex:0 0 auto;margin:0 8px 0 0">📅 วันที่ใบหยิบ</label><select id="slipDate" style="flex:1"></select></div>
     <div id="slipList" class="muted">กำลังโหลด…</div>
-    <p style="margin-top:24px"><a href="#" id="lnkImport" class="muted">⚙ แอดมิน: นำเข้าใบหยิบจากไฟล์ .xls</a></p>
+    <p style="margin-top:24px" id="admLinks"><a href="#" id="lnkReport" class="muted">📅 แอดมิน: รีพอร์ตรายเดือน</a><br><br><a href="#" id="lnkImport" class="muted">⚙ แอดมิน: นำเข้าใบหยิบจากไฟล์ .xls</a></p>
   </section>
 
   <!-- ===== 3) หยิบ ===== -->
   <section id="pPick" class="hide">
     <div class="row" style="align-items:center"><h1 id="pickTitle" style="flex:3;margin:4px 0"></h1><span id="sync" class="muted" style="text-align:right">✓ ซิงค์แล้ว</span><button class="thm" type="button" style="flex:0 0 auto;margin-left:6px">🌓</button></div>
+    <div id="editBar" class="editbar hide"></div>
     <div class="filters">
       <div><label>คลัง</label><select id="fWh"></select></div>
       <div><label>โซน</label><select id="fZone"></select></div>
@@ -193,14 +199,22 @@ function cfgSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
   if (q.get('api') || q.get('key')) history.replaceState(null, '', location.pathname);
   CONF.api = cfgGet('pick_api'); CONF.key = cfgGet('pick_key');
 })();
-async function gs(fn, ...args){
+async function gsRaw(fn, args){
   if (!CONF.api) throw new Error('ยังไม่ได้ตั้งค่าการเชื่อม (กด ⚙ ด้านล่าง)');
-  const r = await fetch(CONF.api, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ fn, args, key: CONF.key }) });
+  const r = await fetch(CONF.api, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ fn, args, key: CONF.key, token: (S.emp && S.emp.token) || '' }) });
   if (!r.ok) throw new Error('เชื่อมต่อไม่ได้ (' + r.status + ')');
   const j = await r.json(); if (!j.ok) throw new Error(j.error); return j.data;
 }
 function updShare(){ document.getElementById('shareLink').textContent = CONF.api ? location.origin + location.pathname + '?api=' + encodeURIComponent(CONF.api) + '&key=' + encodeURIComponent(CONF.key) : '(ตั้งค่าก่อน)'; }
 window.addEventListener('DOMContentLoaded', () => {});
+const isAuth = e => /^AUTH:/.test(String(e && e.message || e));
+/** เรียก server · ถ้า token หมดอายุ/ถูกเปลี่ยนรหัสผ่าน → กลับหน้าเข้าระบบ (ข้อมูลที่ยิงค้างในเครื่องยังอยู่ เข้าใหม่แล้วส่งต่อเอง) */
+const gs = (fn, ...a) => gsRaw(fn, a).catch(e => { if (isAuth(e)) authLost(e); throw e; });
+function authLost(e){
+  if (!S.emp) return;
+  S.emp = null; lsSet('pick_emp', ''); try{ stopCam(); }catch(x){}
+  closeModal(); show('pLogin'); toast(String(e && e.message || e).replace(/^AUTH:\s*/, '')); setTimeout(()=>$('empCode').focus(), 100);
+}
 
 /* ======================= ลิงก์ดูปก — แก้รูปแบบได้ที่นี่ ({q} = บาร์โค้ด หรือ ชื่อ+เล่ม) ======================= */
 const COVER_URL = 'https://www.yaakz.com/search?q={q}';
@@ -254,22 +268,24 @@ $('btnCfg').onclick = () => { CONF.api = $('cfgApi').value.trim(); CONF.key = $(
 function tick(){ const d=new Date(); $('clock').textContent=d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}); $('today').textContent=d.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
 tick(); setInterval(tick, 15000);
 (function restore(){
-  try{ const e = JSON.parse(lsGet('pick_emp')||'null'); if (e && e.day === todayKey()) { S.emp = e; showSlipPage(); return; } }catch(x){}
+  try{ const e = JSON.parse(lsGet('pick_emp')||'null'); if (e && e.token && e.day === todayKey()) { S.emp = e; showSlipPage(); return; } }catch(x){}
   show('pLogin'); setTimeout(()=>$('empCode').focus(),100);
 })();
-$('empCode').addEventListener('keydown', e => { if (e.key==='Enter') $('btnLogin').click(); });
+$('empCode').addEventListener('keydown', e => { if (e.key==='Enter') { e.preventDefault(); $('empPw').focus(); } });
+$('empPw').addEventListener('keydown', e => { if (e.key==='Enter') $('btnLogin').click(); });
 $('btnLogin').onclick = async () => {
   unlockAudio();
-  const code = $('empCode').value.trim(); if (!code) return toast('กรุณากรอกรหัสพนักงาน');
+  const code = th2en($('empCode').value).trim(); if (!code) return toast('กรุณากรอกรหัสพนักงาน');
+  const pw = $('empPw').value;
   busy('btnLogin', 'กำลังเข้าระบบ…');
-  try{ const r = await gs('login', code); S.emp = Object.assign(r, { day: todayKey() }); lsSet('pick_emp', JSON.stringify(S.emp)); showSlipPage(); toast('บันทึกเวลาเข้างาน ' + r.atText + ' น.'); }
+  try{ const r = await gs('login', code, pw); $('empPw').value = ''; S.emp = Object.assign(r, { day: todayKey() }); lsSet('pick_emp', JSON.stringify(S.emp)); showSlipPage(); toast('บันทึกเวลาเข้างาน ' + r.atText + ' น.'); }
   catch(e){ err(e); SND.warn(); }
   busy('btnLogin');
 };
 $('lnkLogout').onclick = async e => {
   e.preventDefault();
   try{ await gs('logout', S.emp.code, S.emp.name, ''); }catch(x){}
-  S.emp = null; lsSet('pick_emp',''); $('empCode').value=''; show('pLogin');
+  S.emp = null; lsSet('pick_emp',''); $('empCode').value=''; $('empPw').value=''; show('pLogin');
 };
 
 /* ======================= 2) เลือกใบหยิบ ======================= */
@@ -279,6 +295,7 @@ function showSlipPage(){
   show('pSlip'); $('slipNo').value=''; setTimeout(()=>$('slipNo').focus(),100);
   $('slipList').textContent = 'กำลังโหลด…';
   $('slipHead').textContent = S.emp.admin ? 'ใบหยิบทั้งหมด (แอดมิน)' : 'ใบหยิบของฉัน';
+  $('admLinks').classList.toggle('hide', !S.emp.admin);
   gs('listSlips', S.emp.code).then(ls => { S.slips = ls; drawSlips(); })
     .catch(e => { $('slipList').textContent = 'โหลดไม่ได้: ' + (e.message||e); });
 }
@@ -286,15 +303,26 @@ S.slipTab = 'open';
 document.querySelectorAll('#slipTabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#slipTabs button').forEach(x => x.classList.remove('on')); b.classList.add('on'); S.slipTab = b.dataset.st; drawSlips();
 });
+$('slipDate').onchange = () => { S.slipDate = $('slipDate').value; drawSlips(); };
+function drawDates(){
+  const all = S.slips || [], cnt = {}, txt = {};
+  all.forEach(s => { const k = s.date || ''; cnt[k] = (cnt[k] || 0) + 1; txt[k] = s.dateText || 'ไม่ทราบวันที่'; });
+  const keys = Object.keys(cnt).sort().reverse();
+  if (S.slipDate && !cnt[S.slipDate]) S.slipDate = '';
+  $('slipDate').innerHTML = `<option value="">ทุกวัน (${all.length} ใบ)</option>` + keys.map(k => `<option value="${esc(k)}">${esc(txt[k])}${k === todayKey() ? ' · วันนี้' : ''} (${cnt[k]} ใบ)</option>`).join('');
+  $('slipDate').value = S.slipDate || '';
+}
 function drawSlips(){
+  drawDates();
   const done = s => s.status === 'จบแล้ว';
-  const ls = (S.slips || []).filter(s => S.slipTab === 'done' ? done(s) : !done(s));
-  const badge = s => done(s) ? `<span class="pill" style="background:var(--ok);color:#fff">จบแล้ว</span>` : s.status === 'กำลังหยิบ' ? `<span class="pill" style="background:var(--warn);color:#111">กำลังหยิบ</span>` : `<span class="pill">ยังไม่เริ่ม</span>`;
-  $('slipList').innerHTML = ls.length ? ls.map(s => `<div class="slip" data-s="${esc(s.slip)}"><div style="min-width:0"><b>${esc(s.no || s.slip)} · ${esc(s.name || s.wh)}</b> ${badge(s)}
-      <div class="muted">${esc(s.slip)} · ${s.lines} รายการ · นำเข้า ${esc(s.imp)}${s.assign ? ' · มอบให้ ' + esc(s.assign) : S.emp.admin ? ' · ทุกคนเห็น' : ''}${done(s) && s.by ? '<br>จบโดย ' + esc(s.by) + ' ' + esc(s.done) : ''}</div>
+  const ls = (S.slips || []).filter(s => (S.slipTab === 'done' ? done(s) : !done(s)) && (!S.slipDate || s.date === S.slipDate));
+  const badge = s => done(s) ? `<span class="pill" style="background:var(--ok);color:#fff">จบแล้ว</span>` : s.status === 'กำลังแก้ไข' ? `<span class="pill" style="background:#f59e0b;color:#111">✏️ กำลังแก้ไข</span>` : s.status === 'กำลังหยิบ' ? `<span class="pill" style="background:var(--warn);color:#111">กำลังหยิบ</span>` : `<span class="pill">ยังไม่เริ่ม</span>`;
+  let lastD = null;
+  $('slipList').innerHTML = ls.length ? ls.map(s => `${!S.slipDate && s.date !== lastD ? `<div class="dhead">📅 ${esc((lastD = s.date, s.dateText || 'ไม่ทราบวันที่'))}${s.date === todayKey() ? ' · วันนี้' : ''}</div>` : ''}<div class="slip" data-s="${esc(s.slip)}"><div style="min-width:0"><b>${esc(s.no || s.slip)} · ${esc(s.name || s.wh)}</b> ${badge(s)}
+      <div class="muted">📅 ${esc(s.dateText || '-')} · ${esc(s.slip)} · ${s.lines} รายการ · นำเข้า ${esc(s.imp)}${s.assign ? ' · มอบให้ ' + esc(s.assign) : S.emp.admin ? ' · ทุกคนเห็น' : ''}${(done(s) || s.status === 'กำลังแก้ไข') && s.by ? '<br>จบโดย ' + esc(s.by) + ' ' + esc(s.done) : ''}${s.edits ? '<br>✏️ แก้ไขแล้ว ' + s.edits + ' ครั้ง · ล่าสุด ' + esc(s.lastEdit) : ''}</div>
       ${s.tab ? `<a href="${esc(s.tab)}" target="_blank" rel="noopener" class="muted" style="color:var(--acc);margin-right:12px" onclick="event.stopPropagation()">📑 ชีตย่อยบิลนี้</a>` : ''}${s.file ? `<a href="${esc(s.file)}" target="_blank" rel="noopener" class="muted" style="color:var(--acc)" onclick="event.stopPropagation()">📄 ไฟล์แยก</a>` : ''}</div>
       <div style="text-align:right"><b>${s.got}/${s.qty}</b><div class="muted">เล่ม</div></div></div>`).join('')
-    : `<p class="muted">${S.slipTab === 'done' ? 'ยังไม่มีใบที่จบแล้ว' : (S.emp.admin ? 'ยังไม่มีใบหยิบค้าง — นำเข้าได้ที่ ⚙ ด้านล่าง' : 'ยังไม่มีใบหยิบที่มอบให้คุณ')}</p>`;
+    : `<p class="muted">${S.slipDate ? 'ไม่มีใบหยิบในวันที่เลือก' : S.slipTab === 'done' ? 'ยังไม่มีใบที่จบแล้ว' : (S.emp.admin ? 'ยังไม่มีใบหยิบค้าง — นำเข้าได้ที่ ⚙ ด้านล่าง' : 'ยังไม่มีใบหยิบที่มอบให้คุณ')}</p>`;
   document.querySelectorAll('.slip[data-s]').forEach(el => el.onclick = () => { $('slipNo').value = el.dataset.s; $('btnOpen').click(); });
 }
 $('slipNo').addEventListener('keydown', e => { if (e.key==='Enter') $('btnOpen').click(); });
@@ -304,17 +332,41 @@ $('btnOpen').onclick = async () => {
   busy('btnOpen','กำลังโหลดรายการ…');
   try{
     const d = await gs('getSlip', no, S.emp.code, S.emp.name);
-    S.slip = d.slip; setItems(d.items);
+    busy('btnOpen');
+    if (d.status === 'เก็บถาวร') return toast('ใบนี้ย้ายไปเก็บถาวรแล้ว เปิดแก้ไม่ได้');
+    if (d.status === 'จบแล้ว') return doneSlipModal(d);
+    enterPick(d);
+  }catch(e){ err(e); SND.warn(); busy('btnOpen'); }
+};
+/** ใบที่จบแล้ว: ดูไฟล์ผล หรือกด ✏️ แก้ไข (ต้องใส่เหตุผลสั้นๆ · ระบบบันทึกทุกการเปลี่ยนแปลง) */
+function doneSlipModal(d){
+  modal(`<h3>✅ ใบ ${esc(d.no || d.slip)} จบแล้ว</h3>
+    <p class="muted">${esc(d.name || '')}<br>จบเมื่อ ${esc(d.done || '-')} โดย ${esc(d.by || '-')}${d.edits ? '<br>✏️ แก้ไขแล้ว ' + d.edits + ' ครั้ง · ล่าสุด ' + esc(d.lastEdit) : ''}</p>
+    <label>ถ้าจะแก้ไข: แก้เพราะอะไร</label><input id="mReason" placeholder="เช่น ยิงขาด 2 เล่ม / นับใหม่ / ลูกค้าเพิ่ม">
+    <div class="row" style="margin-top:10px"><button class="sec" id="mN">ปิด</button>${d.file ? `<a href="${esc(d.file)}" target="_blank" rel="noopener" style="flex:1"><button class="sec">📄 ไฟล์ผล</button></a>` : ''}<button id="mEdit" style="background:#f59e0b;color:#111">✏️ แก้ไขใบนี้</button></div>`);
+  $('mN').onclick = closeModal;
+  $('mEdit').onclick = async () => {
+    const reason = $('mReason').value.trim();
+    if (!reason) { toast('ใส่เหตุผลที่แก้ก่อน (ระบบจะบันทึกไว้)'); return $('mReason').focus(); }
+    busy('mEdit', 'กำลังเปิดแก้ไข…');
+    try{ const r = await gs('reopenSlip', d.slip, S.emp.code, S.emp.name, reason); closeModal(); d.status = 'กำลังแก้ไข'; d.edits = r.n; lsSet('pick_start_' + d.slip, ''); enterPick(d); toast('เปิดแก้ไขครั้งที่ ' + r.n + ' แล้ว'); }
+    catch(e){ err(e); busy('mEdit'); }
+  };
+}
+function enterPick(d){
+    S.slip = d.slip; setItems(d.items); S.editing = d.status === 'กำลังแก้ไข'; S.editNo = d.edits || 0;
+    $('editBar').classList.toggle('hide', !S.editing);
+    $('editBar').textContent = S.editing ? `✏️ กำลังแก้ไขครั้งที่ ${S.editNo} — ทุกการยิง/ยกเลิก/กรอกจำนวน ถูกบันทึกว่าใครแก้อะไร` : '';
+    $('btnFinish').innerHTML = S.editing ? '💾 บันทึกการแก้ไข &amp; สรุปผล' : '🏁 จบใบหยิบ &amp; สรุปผล';
     S.startedAt = lsGet('pick_start_' + S.slip) || new Date().toISOString(); lsSet('pick_start_' + S.slip, S.startedAt);
     S.queue = loadQueue(); S.hist = [];
     const sf = JSON.parse(lsGet('pick_f_' + S.slip) || 'null'); S.f = sf || {wh:'',zone:'',row:'',pile:''};
     try{ S.closed = JSON.parse(lsGet('pick_closed_' + S.slip) || '{}'); }catch(x){ S.closed = {}; }
-    $('pickTitle').textContent = d.name ? (d.no + ' · ' + d.name) : ('ใบหยิบ ' + S.slip);
+    S.title = d.name ? (d.no + ' · ' + d.name) : S.slip;
+    $('pickTitle').textContent = d.name ? S.title : ('ใบหยิบ ' + S.slip);
     show('pPick'); buildFilters(); render(); focusInput(); pump();
-    setStatus('', 'พร้อมยิง', `${S.items.length} รายการ · เลือกโซนแล้วเริ่มยิงได้เลย`, '');
-  }catch(e){ err(e); SND.warn(); }
-  busy('btnOpen');
-};
+    setStatus('', S.editing ? 'โหมดแก้ไข' : 'พร้อมยิง', `${S.items.length} รายการ · ${S.editing ? 'ยิงเพิ่ม / ↩ ยกเลิก / กรอกจำนวนใหม่ ได้เลย' : 'เลือกโซนแล้วเริ่มยิงได้เลย'}`, '');
+}
 function setItems(items){ S.items = items; S.idx = {}; items.forEach((it,i) => { [norm(it.b), norm(it.code)].filter((k,j,a) => k && a.indexOf(k) === j).forEach(k => (S.idx[k] = S.idx[k] || []).push(i)); }); }   // ยิงบาร์โค้ด หรือรหัสสินค้า ก็เจอ
 
 /* ======================= ตัวกรองที่ตั้ง ======================= */
@@ -448,20 +500,34 @@ async function pump(){
     const q = S.queue[0]; setSync();
     try{
       const r = q.type==='undo' ? await gs('undo', S.slip, q.code, S.emp.code, q.f)
-              : q.type==='set' ? await gs('setQty', S.slip, q.row, q.qty, S.emp.code)
+              : q.type==='set' ? await gs('setQty', S.slip, q.row, q.qty, S.emp.code, q.prev)
               : await gs('scan', S.slip, q.code, S.emp.code, q.f, q.hint);
       applyServer(q, r); S.queue.shift(); saveQueue();
-    }catch(e){ setSync('⚠ ส่งไม่สำเร็จ ลองใหม่…'); await sleep(3000); }
+    }catch(e){ if (isAuth(e)) break; setSync('⚠ ส่งไม่สำเร็จ ลองใหม่…'); await sleep(3000); }
   }
-  S.busy = false; setSync();
+  S.busy = false; if (S.emp) setSync();
 }
 function applyServer(q, r){
+  if (r.status === 'ใบนี้จบแล้ว') {   // มีคนกดจบใบนี้ไปแล้ว (เช่นจากอีกเครื่อง) → ยอดที่ค้างไม่บันทึก
+    S.queue = [q]; saveQueue(); setTimeout(() => refresh(true), 300);
+    SND.warn();
+    modal(`<div style="text-align:center"><div style="font-size:50px;line-height:1">🔒</div><h3 style="margin:8px 0">ใบนี้ถูกกดจบไปแล้ว</h3>
+      <p>ยอดที่ยิงหลังจากนั้น <b>ไม่ถูกบันทึก</b><br>ถ้าต้องการแก้ ให้กลับไปหน้าเลือกใบ → แตะใบนี้ → <b>✏️ แก้ไขใบนี้</b></p>
+      <button id="mLock" style="width:100%">กลับไปหน้าเลือกใบหยิบ</button></div>`);
+    $('mLock').onclick = () => { closeModal(); stopCam(); showSlipPage(); };
+    return;
+  }
   const i = r.row ? S.items.findIndex(x => x.row === r.row) : -1;
   if (i >= 0 && !(q.type==='set' && S.queue.slice(1).some(x => x.type==='set' && x.row===r.row))) S.items[i].got = r.got;
   if (q.type==='scan' && (q.ls==='OK'||q.ls==='ครบแล้ว') && r.status==='เกินจำนวน') {
     if (q.local!=null && q.local!==i) S.items[q.local].got = Math.max(0, S.items[q.local].got-1);
     feedback(r, q.code); addHist(q.code, Object.assign({}, r, {status:'เกินจำนวน (คนอื่นหยิบไปแล้ว)'}));
     takenAlert(r);
+  } else if (q.type==='set' && r.status==='ชนกัน') {
+    if (i >= 0) S.items[i].got = r.got;
+    S.queue = S.queue.filter((x, k) => k === 0 || !(x.type==='set' && x.row===q.row));   // ตัวเลขที่ค้างคิวของแถวนี้อิงค่าเก่า → ทิ้ง
+    addHist('', Object.assign({}, r, {status:'ชนกับอีกเครื่อง'}));
+    qtyClashAlert(r);
   } else if (q.local!=null && i>=0 && q.local!==i) refresh(true);
   buildFilters(); render();
 }
@@ -476,6 +542,18 @@ function takenAlert(r){
     <p style="font-size:20px;font-weight:700;margin:14px 0">📚 วางเล่มนี้คืนชั้น</p>
     <button class="red" id="mTaken" style="width:100%;font-size:18px">รับทราบ วางคืนแล้ว</button></div>`);
   $('mTaken').onclick = () => { closeModal(); focusInput(); };
+}
+/** กรอกจำนวนพร้อมกัน 2 เครื่อง → ตัวเลขของเครื่องนี้ยังไม่บันทึก ให้ดูยอดล่าสุดแล้วกรอกใหม่ */
+function qtyClashAlert(r){
+  try{ navigator.vibrate && navigator.vibrate([300,120,300]); }catch(e){}
+  SND.over();
+  modal(`<div style="text-align:center"><div style="font-size:50px;line-height:1">⚠️</div>
+    <h3 style="color:#f59e0b;margin:8px 0">อีกเครื่องแก้จำนวนเล่มนี้ไปก่อนแล้ว</h3>
+    <p style="font-size:18px;margin:6px 0"><b>${esc(r.t||'')}</b>${r.v?' · เล่ม '+esc(r.v):''}</p>
+    <p style="font-size:17px;margin:10px 0">ในระบบตอนนี้ <b>${r.got||0} / ${r.q||0}</b> · เครื่องนี้กรอก ${r.mine} <span class="muted">(ยังไม่บันทึก)</span></p>
+    <p class="muted">นับเล่มที่หยิบมาทั้งหมดรวมกับอีกเครื่อง แล้วกรอกจำนวนรวมใหม่อีกครั้ง</p>
+    <button id="mClash" style="width:100%;font-size:18px;margin-top:10px">รับทราบ</button></div>`);
+  $('mClash').onclick = () => { closeModal(); focusInput(); };
 }
 function setSync(msg){ $('sync').textContent = msg || (S.queue.length ? '⏳ รอส่ง ' + S.queue.length : '✓ ซิงค์แล้ว'); }
 async function refresh(force){
@@ -608,10 +686,10 @@ function setGot(it, v){
   if (n < 0) n = 0;
   if (n > it.q) { SND.over(); toast(`⛔ เกินจำนวน — ${it.t} ต้องหยิบ ${it.q} เล่ม`); n = it.q; }
   if (n === it.got) { render(); return; }
-  it.got = n;
+  const prev = it.got; it.got = n;
   feedback(Object.assign({}, it, { status:'กรอกจำนวน' }), '');
   addHist('', Object.assign({}, it, { status:'กรอกจำนวน' }));
-  S.queue.push({ type:'set', row: it.row, qty: n }); saveQueue(); buildFilters(); render(); pump();
+  S.queue.push({ type:'set', row: it.row, qty: n, prev }); saveQueue(); buildFilters(); render(); pump();
   checkZoneDone();
 }
 function showCover(it){
@@ -646,7 +724,7 @@ async function finish(){
     await stopCam();
     const r = await gs('finishSlip', S.slip, S.emp.code, S.emp.name, S.startedAt), t = r.tot;
     lsSet('pick_start_' + S.slip, ''); lsSet('pick_f_' + S.slip, ''); lsSet('pick_closed_' + S.slip, '');
-    $('sumBody').innerHTML = `<p class="muted">ใบหยิบ ${esc(S.slip)} · ${esc(S.emp.name)} · ใช้เวลา ${t.minutes} นาที · ชีต ${esc(r.sheetName)}</p>
+    $('sumBody').innerHTML = `${r.editNo ? `<div class="editbar">💾 บันทึกการแก้ไขครั้งที่ ${r.editNo} แล้ว · ไฟล์สรุป/ไฟล์ขาออกอัปเดตทับของเดิม</div>` : ''}<p class="muted">ใบหยิบ ${esc(S.title||S.slip)} · ${esc(S.emp.name)} · ใช้เวลา ${t.minutes} นาที</p>
       <div class="sumgrid">
         <div class="g"><b>${t.got}</b>หยิบได้ (เล่ม)</div><div class="r"><b>${t.miss}</b>ขาด (เล่ม)</div>
         <div><b>${t.pct}%</b>ความครบ (จาก ${t.qty})</div><div class="r"><b>${t.linesMiss}</b>รายการที่ขาด</div>
@@ -655,15 +733,34 @@ async function finish(){
       </div>
       <h2>แยกตามโซน-แถว</h2><table><tr><th>ที่ตั้ง</th><th class="n">ได้/ต้อง</th><th class="n">ขาด</th></tr>${r.zones.map(z=>`<tr><td>${esc(z.z)}</td><td class="n">${z.got}/${z.q}</td><td class="n">${z.miss||'✓'}</td></tr>`).join('')}</table>
       <h2>รายการที่ขาด</h2>${r.missing.length?`<table><tr><th>ที่ตั้ง / เรื่อง</th><th class="n">ขาด</th></tr>${r.missing.map(m=>`<tr><td>${esc(m.t)} ${m.v?'เล่ม '+esc(m.v):''}<div class="muted">${esc(m.loc)}</div></td><td class="n">${m.miss}</td></tr>`).join('')}</table>`:'<p>🎉 ไม่มี</p>'}
-      ${r.outUrl ? `<a href="${r.outUrl}" target="_blank" rel="noopener"><button class="green">⬇ ดาวน์โหลดไฟล์ขาออก (.xlsx) · ${r.outRows} รายการ</button></a><p class="muted" style="margin:4px 0 0">${esc(r.outName)} · เก็บไว้ในโฟลเดอร์ "SIC Picking - ไฟล์ขาออก" ด้วย</p>` : ''}
+      ${r.edits && r.edits.length ? `<h2>✏️ ประวัติการแก้ไข</h2><table><tr><th>เมื่อ / ใคร</th><th>แก้อะไร</th><th class="n">จาก→เป็น</th></tr>${r.edits.slice(0,30).map(x=>`<tr><td>${esc(x.at)}<div class="muted">${esc(x.code)} ${esc(x.name)} · ครั้งที่ ${esc(x.n)}</div></td><td>${esc(x.act)}${x.t?'<div class="muted">'+esc(x.t)+(x.v?' เล่ม '+esc(x.v):'')+'</div>':''}${x.note?'<div class="muted">'+esc(x.note)+'</div>':''}</td><td class="n">${x.from===''?'':esc(x.from)}${x.to===''?'':' → '+esc(x.to)}</td></tr>`).join('')}</table>` : ''}
+      ${r.outUrl ? `<a href="${r.outUrl}" target="_blank" rel="noopener"><button class="green">⬇ ดาวน์โหลดไฟล์ขาออก (.xlsx) · ${r.outRows} รายการ</button></a><p class="muted" style="margin:4px 0 0">${esc(r.outName)} · เก็บไว้ในโฟลเดอร์ "✅ ผลหยิบ + ไฟล์ขาออก" ด้วย</p>` : ''}
       ${r.fileUrl ? `<a href="${r.fileUrl}" target="_blank"><button>📄 เปิดไฟล์แยกของใบนี้</button></a>` : ''}
-      <a href="${r.url}" target="_blank"><button class="sec">เปิดชีตสรุปในฐานรวม</button></a>`;
+      ${r.url && r.url !== r.fileUrl ? `<a href="${r.url}" target="_blank"><button class="sec">เปิดชีตสรุปในฐานรวม</button></a>` : ''}`;
     show('pSum');
   }catch(e){ err(e); }
   busy('btnFinish');
 }
 $('btnExit').onclick = () => { stopCam(); showSlipPage(); };
 $('btnBack').onclick = showSlipPage;
+
+/* ======================= รีพอร์ตรายเดือน (แอดมิน) ======================= */
+$('lnkReport').onclick = e => {
+  e.preventDefault();
+  const ym = new Date().toLocaleDateString('en-CA').slice(0, 7);
+  modal(`<h3>📅 รีพอร์ตรายเดือน</h3><p class="muted">ภาพรวมรายวัน · รายใบหยิบ · พนักงาน · บันทึกเวลาทำงาน · ประวัติแก้ไข</p>
+    <label>เดือน</label><input id="mYm" type="month" value="${ym}">
+    <div id="mRep" class="muted" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px"><button class="sec" id="mN">ปิด</button><button id="mGo">สร้างรีพอร์ต</button></div>`);
+  $('mN').onclick = closeModal;
+  $('mGo').onclick = async () => {
+    busy('mGo', 'กำลังสร้าง… (~20 วินาที)');
+    try{ const r = await gs('monthReport', S.emp.code, $('mYm').value);
+      $('mRep').innerHTML = r.url ? `✅ ${r.slips} ใบหยิบ · ${r.days} วัน<br><a href="${esc(r.url)}" target="_blank" rel="noopener"><button class="green" style="margin-top:8px">📅 เปิดรีพอร์ต</button></a>` : esc(r.msg); }
+    catch(e){ err(e); }
+    busy('mGo');
+  };
+};
 
 /* ======================= นำเข้าใบหยิบ (แอดมิน) ======================= */
 $('lnkImport').onclick = e => { e.preventDefault(); show('pImport'); loadXlsx(); };
@@ -731,7 +828,7 @@ function closeModal(){ $('modal').classList.add('hide'); }
 function busy(id, txt){ const b=$(id); if (txt){ b.dataset.t = b.dataset.t || b.innerHTML; b.textContent = txt; b.disabled = true; } else { if (b.dataset.t) b.innerHTML = b.dataset.t; b.disabled = false; } }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.remove('hide'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hide'),2800); }
-function err(e){ toast('ผิดพลาด: ' + (e && e.message || e)); console.error(e); }
+function err(e){ toast('ผิดพลาด: ' + String(e && e.message || e).replace(/^AUTH:\s*/, '')); console.error(e); }
 </script>
 </body>
 </html>

@@ -86,6 +86,24 @@
   th{color:var(--mut);font-weight:600}td.n{text-align:right;white-space:nowrap}
   #toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#334155;color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;z-index:30;max-width:90%}
   .clock{font-size:40px;font-weight:800;text-align:center;margin:8px 0 0;letter-spacing:1px}
+  /* ---------- Dashboard ---------- */
+  body.wide .wrap{max-width:1280px}
+  .dfil{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;background:var(--card);border-radius:12px;padding:10px;margin-top:8px}
+  .dfil label{margin:0 0 3px;font-size:12px}.dfil input,.dfil select{padding:8px;font-size:14px}
+  .dtabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.dtabs button{width:auto;margin:0;padding:8px 12px;font-size:14px;background:var(--card);border:1px solid var(--line);color:var(--tx)}
+  .dtabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .dk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+  .dk div{background:var(--card);border-radius:12px;padding:10px 12px}.dk b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.dk span{font-size:12px;color:var(--mut)}
+  .dcard{background:var(--card);border-radius:12px;padding:12px;margin-top:10px;overflow-x:auto}
+  .dcard h2{margin:0 0 6px;font-size:16px}
+  .dt{font-size:13px;white-space:nowrap}.dt th{cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}.dt th.s:after{content:" ▾"}.dt th.s.up:after{content:" ▴"}
+  .dt td.n,.dt th.n{text-align:right;font-variant-numeric:tabular-nums}.dt tr.click{cursor:pointer}.dt tr.click:hover td{background:var(--card2)}
+  .dt tfoot td{font-weight:700;border-top:2px solid var(--line)}
+  .hm td.n{color:#fff;text-align:center;font-weight:700}
+  .dchart{width:100%;height:auto;display:block}.dchart text{fill:var(--mut);font-size:11px}
+  .dlg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:4px}.dlg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .dnote{font-size:12px;color:var(--mut);margin-top:6px}
+  .chip{display:inline-block;background:var(--acc);color:#fff;border-radius:12px;padding:2px 10px;font-size:12px;margin:6px 6px 0 0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -120,7 +138,7 @@
       <div class="tabs" id="slipTabs" style="flex:3;margin:0"><button class="on" data-st="open">ยังไม่เสร็จ</button><button data-st="done">เสร็จแล้ว</button></div></div>
     <div class="row" style="align-items:center;margin-top:8px"><label style="flex:0 0 auto;margin:0 8px 0 0">📅 วันที่ใบหยิบ</label><select id="slipDate" style="flex:1"></select></div>
     <div id="slipList" class="muted">กำลังโหลด…</div>
-    <p style="margin-top:24px" id="admLinks"><a href="#" id="lnkReport" class="muted">📅 แอดมิน: รีพอร์ตรายเดือน</a><br><br><a href="#" id="lnkImport" class="muted">⚙ แอดมิน: นำเข้าใบหยิบจากไฟล์ .xls</a></p>
+    <p style="margin-top:24px" id="admLinks"><a href="#" id="lnkDash" class="muted">📊 แอดมิน: Dashboard (กรองดูข้อมูล)</a><br><br><a href="#" id="lnkReport" class="muted">📅 แอดมิน: รีพอร์ตรายเดือน</a><br><br><a href="#" id="lnkImport" class="muted">⚙ แอดมิน: นำเข้าใบหยิบจากไฟล์ .xls</a></p>
   </section>
 
   <!-- ===== 3) หยิบ ===== -->
@@ -177,6 +195,25 @@
     <button id="btnImport" class="green" disabled>นำเข้าสู่ Google Sheet</button>
     <button id="btnImpBack" class="sec">กลับ</button>
   </section>
+
+  <!-- ===== 6) Dashboard (แอดมิน) ===== -->
+  <section id="pDash" class="hide">
+    <div class="row" style="align-items:center"><h1 style="flex:3;margin:6px 0">📊 Dashboard หยิบสินค้า</h1>
+      <button class="sm sec" id="dBack" style="flex:0 0 auto;width:auto;padding:8px 14px">⟵ กลับ</button></div>
+    <div class="dfil">
+      <div><label>เดือน</label><select id="dYm"></select></div>
+      <div><label>ตั้งแต่วันที่</label><input id="dFrom" type="date"></div>
+      <div><label>ถึงวันที่</label><input id="dTo" type="date"></div>
+      <div><label>คลัง</label><select id="dWh"></select></div>
+      <div><label>พนักงาน</label><select id="dEmp"></select></div>
+      <div><label>ช่องทาง</label><select id="dCh"></select></div>
+      <div><label>สถานะใบ</label><select id="dSt"></select></div>
+      <div><label>🔎 ค้นหา (เลขใบ · รหัส · บาร์โค้ด · ชื่อ)</label><input id="dQ" placeholder="เลขใบ / รหัสสินค้า / บาร์โค้ด / ชื่อเรื่อง"></div>
+    </div>
+    <div id="dChips"></div>
+    <div class="dtabs" id="dTabs"></div>
+    <div id="dBody" style="margin-top:10px">กำลังโหลด…</div>
+  </section>
 </div>
 
 <div class="foot hide" id="foot"><div class="row">
@@ -188,6 +225,7 @@
 <div id="toast" class="hide"></div>
 
 <script>
+const WANT_DASH = /[?&#]view=dash/.test(location.search + location.hash);   // จำไว้ก่อนระบบล้างพารามิเตอร์ออกจากแถบที่อยู่
 /* ======================= ตัวเชื่อม server ======================= */
 const CONF = { api:'', key:'' };
 function cfgGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
@@ -296,6 +334,8 @@ function showSlipPage(){
   $('slipList').textContent = 'กำลังโหลด…';
   $('slipHead').textContent = S.emp.admin ? 'ใบหยิบทั้งหมด (แอดมิน)' : 'ใบหยิบของฉัน';
   $('admLinks').classList.toggle('hide', !S.emp.admin);
+  // ลิงก์ตรง Dashboard: ต่อท้ายลิงก์ระบบด้วย &view=dash → แอดมินเข้าระบบแล้วเปิด Dashboard ทันที (ครั้งแรกครั้งเดียว)
+  if (S.emp.admin && !S.dashOnce && WANT_DASH) { S.dashOnce = 1; setTimeout(() => $('lnkDash').click(), 0); }
   gs('listSlips', S.emp.code).then(ls => { S.slips = ls; drawSlips(); })
     .catch(e => { $('slipList').textContent = 'โหลดไม่ได้: ' + (e.message||e); });
 }
@@ -717,8 +757,14 @@ $('btnFinish').onclick = () => {
 };
 async function finish(){
   closeModal(); busy('btnFinish','กำลังส่งข้อมูลที่ค้าง…');
-  for (let n=0; S.queue.length && n<60; n++){ pump(); await sleep(500); }
-  if (S.queue.length){ busy('btnFinish'); return toast('ยังส่งข้อมูลไม่ครบ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
+  // รอจนคิวว่าง: ถ้าคิวยังลดลงเรื่อยๆ รอต่อได้ ยอมแพ้เมื่อไม่ขยับเลย 60 วินาที
+  let last = S.queue.length, still = 0;
+  while (S.queue.length && still < 120){
+    $('btnFinish').textContent = 'กำลังส่งอีก ' + S.queue.length + ' รายการ…';
+    pump(); await sleep(500);
+    if (S.queue.length < last){ last = S.queue.length; still = 0; } else still++;
+  }
+  if (S.queue.length){ busy('btnFinish'); return toast('ยังส่งไม่ได้อีก ' + S.queue.length + ' รายการ ตรวจอินเทอร์เน็ตแล้วกดจบอีกครั้ง (ข้อมูลไม่หาย)'); }
   $('btnFinish').textContent = 'กำลังสรุปผล…';
   try{
     await stopCam();
@@ -761,6 +807,236 @@ $('lnkReport').onclick = e => {
     busy('mGo');
   };
 };
+
+/* ======================= Dashboard (แอดมิน) ======================= */
+const DS = { data: null, tab: 'sum', sort: {}, rows: {} };
+const nf = n => (n === '' || n === null || n === undefined || isNaN(n)) ? '' : Math.round(n).toLocaleString('en-US');
+const pf = n => (n === '' || isNaN(n)) ? '' : (n * 100).toFixed(1) + '%';
+const mf = s => s ? (s / 60).toFixed(1) : '';   // วินาที → นาที
+$('lnkDash').onclick = async e => {
+  e.preventDefault(); show('pDash'); document.body.classList.add('wide'); $('dBody').textContent = 'กำลังโหลด…';
+  try{
+    const ms = await gs('dashMonths', S.emp.code);
+    $('dYm').innerHTML = ms.map(m => `<option value="${m}">${m} (${thMonth(m)})</option>`).join('');
+    await dashLoad();
+  }catch(x){ err(x); $('dBody').textContent = String(x.message || x).replace(/^AUTH:/, ''); }
+};
+$('dBack').onclick = () => { document.body.classList.remove('wide'); showSlipPage(); };
+function thMonth(ym){ const M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.']; return M[+ym.slice(5,7)-1] + ' ' + (+ym.slice(0,4)+543); }
+$('dYm').onchange = dashLoad;
+async function dashLoad(){
+  $('dBody').textContent = 'กำลังโหลดข้อมูลเดือน ' + $('dYm').value + '…';
+  const d = await gs('dashData', S.emp.code, $('dYm').value);
+  dashPrep(d); dashRender();
+}
+function dashPrep(d){
+  const sl = {}; d.slips.forEach(r => sl[r[0]] = { s:r[0], day:r[1], no:r[2], name:r[3], wh:r[4], ch:r[5] ? r[5].split('/') : [], st:r[6], by:r[7], done:r[8], wall:r[9], edits:r[10], assign:r[11], titles:'' });
+  const items = d.items.map(r => ({ s:r[0], wh:r[1], zone:r[2], code:r[3], t:r[4], v:r[5], q:r[6], g:r[7], staff:r[8], bc:r[9] || '' }));
+  items.forEach(i => { const x = sl[i.s]; if (x) x.titles += '|' + i.t.toLowerCase() + '|' + i.code.toLowerCase() + '|' + i.bc.toLowerCase(); });
+  DS.data = { raw:d, sl, items, segs: d.segs.map(r => ({ day:r[0], code:r[1], s:r[2], wh:r[3], sec:+r[4] })),
+              bad: d.bad.map(r => ({ day:r[0], code:r[1], s:r[2], n:+r[3] })), work: d.work.map(r => ({ day:r[0], code:r[1], in:r[2], out:r[3], hrs:+r[4] })), names: d.names };
+  const days = d.slips.map(r => r[1]).concat(d.work.map(r => r[0])).sort();
+  const ym = d.ym, last = new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate();
+  $('dFrom').value = ym + '-01'; $('dTo').value = ym + '-' + String(last).padStart(2,'0');
+  const opt = (id, arr, all) => { const cur = $(id).value; $(id).innerHTML = `<option value="">${all}</option>` + arr.map(([v,t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); if (arr.some(a => a[0] === cur)) $(id).value = cur; };
+  const uniq = a => [...new Set(a)].filter(Boolean).sort();
+  opt('dWh', uniq(items.map(i => i.wh)).filter(w => w !== '-').map(w => [w, w]), 'ทุกคลัง');
+  const codes = uniq(items.map(i => i.staff).concat(DS.data.segs.map(g => g.code), DS.data.work.map(w => w.code)));
+  opt('dEmp', codes.map(c => [c, c + ' ' + (d.names[c] || '')]), 'ทุกคน');
+  opt('dCh', uniq([].concat(...Object.values(sl).map(x => x.ch))).map(c => [c, c]), 'ทุกช่องทาง');
+  opt('dSt', uniq(Object.values(sl).map(x => x.st)).map(c => [c, c]), 'ทุกสถานะ');
+}
+['dFrom','dTo','dWh','dEmp','dCh','dSt'].forEach(id => $(id).addEventListener('change', () => dashRender()));
+$('dQ').addEventListener('input', () => { clearTimeout(DS.qt); DS.qt = setTimeout(() => { if ($('dQ').value.trim() && !/^\d{10}$/.test($('dQ').value.trim())) DS.tab = 'prod'; dashRender(); }, 250); });
+function dashFilter(){
+  const D = DS.data, f = { from:$('dFrom').value, to:$('dTo').value, wh:$('dWh').value, emp:$('dEmp').value, ch:$('dCh').value, st:$('dSt').value, q:$('dQ').value.trim().toLowerCase() };
+  const slipOk = s => { const x = D.sl[s]; if (!x) return false;
+    if (f.from && x.day < f.from || f.to && x.day > f.to) return false;
+    if (f.st && x.st !== f.st) return false; if (f.ch && !x.ch.includes(f.ch)) return false;
+    if (f.q && !(x.s.includes(f.q) || x.name.toLowerCase().includes(f.q) || x.titles.includes(f.q))) return false; return true; };
+  const qSlip = s => !f.q || s.includes(f.q) || D.sl[s].name.toLowerCase().includes(f.q);
+  const items = D.items.filter(i => slipOk(i.s) && (!f.wh || i.wh === f.wh) && (!f.emp || i.staff === f.emp) && (qSlip(i.s) || itemQ(i, f.q)));
+  // ค้นหาด้วยสินค้า (ไม่ใช่เลขใบ) → เวลาเก็บเป็นรายใบ แยกรายสินค้าไม่ได้ จึงไม่คิดเวลา/ยิงผิด
+  f.prodQ = !!f.q && !Object.keys(D.sl).some(qSlip);
+  const segs = f.prodQ ? [] : D.segs.filter(g => slipOk(g.s) && (!f.wh || g.wh === f.wh) && (!f.emp || g.code === f.emp));
+  const bad = f.prodQ ? [] : D.bad.filter(b => slipOk(b.s) && (!f.emp || b.code === f.emp) && (!f.wh || D.sl[b.s].wh === f.wh));
+  const work = D.work.filter(w => (!f.from || w.day >= f.from) && (!f.to || w.day <= f.to) && (!f.emp || w.code === f.emp));
+  const sset = {}; items.forEach(i => sset[i.s] = 1); if (f.emp) segs.forEach(g => sset[g.s] = 1);
+  const slips = Object.keys(sset).sort().map(s => D.sl[s]);
+  return { f, items, segs, bad, work, slips };
+}
+const itemQ = (i, q) => !q || i.t.toLowerCase().includes(q) || i.code.toLowerCase().includes(q) || (i.bc && i.bc.toLowerCase().includes(q));
+const sum = (a, k) => a.reduce((x, y) => x + (typeof k === 'function' ? k(y) : y[k] || 0), 0);
+const isDoneSt = st => st === 'จบแล้ว' || st === 'เก็บถาวร';
+function dashRender(){
+  if (!DS.data) return;
+  const V = dashFilter(), f = V.f, D = DS.data;
+  const chips = []; [['dWh','คลัง'],['dEmp','พนักงาน'],['dCh','ช่องทาง'],['dSt','สถานะ']].forEach(([id,l]) => { if ($(id).value) chips.push(`<span class="chip" data-c="${id}">${l}: ${esc($(id).selectedOptions[0].textContent)} ✕</span>`); });
+  if (f.q) chips.push(`<span class="chip" data-c="dQ">ค้นหา: ${esc(f.q)} ✕</span>`);
+  $('dChips').innerHTML = chips.join('') + (chips.length ? ' <span class="muted">กดชิปเพื่อล้างตัวกรอง</span>' : '');
+  $('dChips').querySelectorAll('.chip').forEach(c => c.onclick = () => { $(c.dataset.c).value = ''; dashRender(); });
+  const T = [['sum','ภาพรวม'],['prod','🔎 ค้นหาสินค้า'],['wh','คลัง'],['emp','พนักงาน'],['slip','ใบหยิบ'],['miss','รายการขาด'],['work','เวลาทำงาน']];
+  $('dTabs').innerHTML = T.map(([k,l]) => `<button class="${DS.tab===k?'on':''}" data-t="${k}">${l}</button>`).join('') + `<button data-t="csv" style="margin-left:auto">⬇ CSV ตารางนี้</button>`;
+  $('dTabs').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.t === 'csv') return dashCsv(); DS.tab = b.dataset.t; dashRender(); });
+  const q = sum(V.items,'q'), g = sum(V.items,'g'), sec = sum(V.segs,'sec'), nb = sum(V.bad,'n');
+  const done = V.slips.filter(x => isDoneSt(x.st)).length;
+  const kpi = [['ใบหยิบ', nf(V.slips.length)], ['จบแล้ว', nf(done) + ' / ค้าง ' + nf(V.slips.length - done)], ['เล่มต้องหยิบ', nf(q)], ['หยิบได้', nf(g)], ['% ครบ', pf(q ? g/q : '')],
+    ['เรื่องที่หยิบ', nf(new Set(V.items.filter(i => i.g).map(i => i.t)).size) + ' / ' + nf(new Set(V.items.map(i => i.t)).size)], ['เวลาหยิบจริง', f.prodQ ? '–' : (sec/3600).toFixed(1) + ' ชม.'],
+    ['วินาที / เล่ม', !f.prodQ && g && sec ? nf(sec / g) : '–'], ['ยิงผิด', f.prodQ ? '–' : nf(nb) + ' ครั้ง']];
+  let h = (f.prodQ ? '<p class="dnote">กำลังค้นหาสินค้า: ตัวเลขเวลา/ยิงผิดไม่แสดง เพราะระบบเก็บเวลาเป็นรายใบ ไม่ใช่รายสินค้า</p>' : '') + `<div class="dk">${kpi.map(([l,v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>`;
+  const tab = DS.tab;
+  if (tab === 'sum') h += dashSum(V); else if (tab === 'wh') h += dashWh(V); else if (tab === 'emp') h += dashEmp(V);
+  else if (tab === 'prod') h += dashProd(V); else if (tab === 'slip') h += dashSlip(V); else if (tab === 'miss') h += dashMiss(V); else h += dashWork(V);
+  h += `<p class="dnote">ข้อมูล ณ ${esc(D.raw.gen)}${D.raw.archived ? ' · รวมไฟล์เก็บถาวรแล้ว' : ''} · เวลาหยิบจริง = รวมช่วงห่างระหว่างการยิง/กรอก (ห่างเกิน ${D.raw.idle} นาที = พัก ไม่นับ) · เล่มของพนักงาน = คนที่บันทึกรายการนั้นล่าสุด</p>`;
+  $('dBody').innerHTML = h; dashBind();
+}
+/* ---------- ตารางทั่วไป (กดหัวคอลัมน์เพื่อเรียง · กดแถวเพื่อกรอง) ---------- */
+function dtable(id, cols, rows, opt){
+  opt = opt || {}; DS.rows[id] = { cols, rows };
+  const st = DS.sort[id]; if (st) { const c = cols[st.i]; rows = rows.slice().sort((a,b) => { const x = a[c.k], y = b[c.k]; const r = (typeof x === 'number' || typeof y === 'number') ? (+x||0) - (+y||0) : String(x).localeCompare(String(y)); return st.up ? r : -r; }); }
+  const cell = (c, r) => { const v = r[c.k]; return c.f === 'p' ? pf(v) : c.f === 'n' ? nf(v) : c.f === 'm' ? mf(v) : c.f === '1' ? (v === '' ? '' : (+v).toFixed(1)) : esc(v === undefined ? '' : v); };
+  const num = c => c.f && c.f !== 't';
+  let h = `<table class="dt" data-id="${id}"><thead><tr>${cols.map((c,i) => `<th class="${num(c)?'n':''} ${st && st.i===i ? 's'+(st.up?' up':'') : ''}" data-i="${i}">${c.l}</th>`).join('')}</tr></thead><tbody>`;
+  h += rows.map(r => `<tr class="${opt.click ? 'click' : ''}" ${opt.click ? `data-v="${esc(r[opt.click.k])}"` : ''}>${cols.map(c => `<td class="${num(c)?'n':''}" ${c.bg ? `style="background:${c.bg(r)}"` : ''}>${cell(c, r)}</td>`).join('')}</tr>`).join('');
+  h += `</tbody>${opt.foot ? `<tfoot><tr>${cols.map(c => `<td class="${num(c)?'n':''}">${cell(c, opt.foot)}</td>`).join('')}</tr></tfoot>` : ''}</table>`;
+  if (opt.click) DS.click = DS.click || {}, DS.click[id] = opt.click;
+  return h;
+}
+function dashBind(){
+  document.querySelectorAll('#dBody table.dt').forEach(t => {
+    const id = t.dataset.id;
+    t.querySelectorAll('th').forEach(th => th.onclick = () => { const i = +th.dataset.i, s = DS.sort[id]; DS.sort[id] = { i, up: s && s.i === i ? !s.up : false }; dashRender(); });
+    const ck = DS.click && DS.click[id]; if (ck) t.querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => ck.go(tr.dataset.v));
+  });
+}
+function dashCsv(){
+  const t = document.querySelector('#dBody table.dt'); if (!t) return toast('ไม่มีตาราง');
+  const lines = [...t.querySelectorAll('tr')].map(tr => [...tr.children].map(td => '"' + td.textContent.replace(/"/g,'""').replace(/ [▾▴]$/,'') + '"').join(','));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type:'text/csv' }));
+  a.download = 'SIC_Dashboard_' + DS.tab + '_' + $('dFrom').value + '_' + $('dTo').value + '.csv'; a.click();
+}
+const setF = (id, v) => { $(id).value = v; dashRender(); };
+/* ---------- ภาพรวม ---------- */
+function dashSum(V){
+  const by = {}; const B = d => by[d] || (by[d] = { day:d, slips:{}, done:{}, lines:0, q:0, g:0, sec:0, bad:0, ppl:{} });
+  V.items.forEach(i => { const x = B(DS.data.sl[i.s].day); x.slips[i.s] = 1; if (isDoneSt(DS.data.sl[i.s].st)) x.done[i.s] = 1; x.lines++; x.q += i.q; x.g += i.g; });
+  V.segs.forEach(s => { const x = B(s.day); x.sec += s.sec; x.ppl[s.code] = 1; }); V.bad.forEach(b => B(b.day).bad += b.n);
+  const rows = Object.values(by).sort((a,b) => a.day.localeCompare(b.day)).map(x => { const dt = new Date(x.day + 'T12:00:00');
+    return { day:x.day, dow:['อา','จ','อ','พ','พฤ','ศ','ส'][dt.getDay()], slips:Object.keys(x.slips).length, done:Object.keys(x.done).length, lines:x.lines, q:x.q, g:x.g, miss:x.q-x.g, pct:x.q?x.g/x.q:0, ppl:Object.keys(x.ppl).length, sec:x.sec, spb:x.g&&x.sec?x.sec/x.g:'', bad:x.bad }; });
+  // กราฟแท่ง: ต้องหยิบ (เทา) / หยิบได้ (เขียว) + จำนวนใบ
+  const W = Math.max(rows.length * 34, 320), H = 190, T0 = 16, mx = Math.max(1, ...rows.map(r => r.q)), bw = 22;
+  let svg = `<svg class="dchart" viewBox="0 0 ${W} ${T0 + H + 34}" preserveAspectRatio="xMinYMin meet" style="max-height:260px">`;
+  rows.forEach((r, i) => { const x = i * 34 + 6, hq = r.q / mx * H, hg = r.g / mx * H;
+    svg += `<rect x="${x}" y="${T0 + H - hq}" width="${bw}" height="${hq}" rx="3" fill="var(--line)"><title>${r.day} ต้องหยิบ ${r.q} · ได้ ${r.g} (${pf(r.pct)}) · ${r.slips} ใบ</title></rect>`;
+    svg += `<rect x="${x}" y="${T0 + H - hg}" width="${bw}" height="${hg}" rx="3" fill="var(--ok)" pointer-events="none"/>`;
+    svg += `<text x="${x + bw/2}" y="${T0 + H - hq - 4}" text-anchor="middle">${Math.round(r.pct*100)}%</text><text x="${x + bw/2}" y="${T0 + H + 14}" text-anchor="middle">${+r.day.slice(8)}</text><text x="${x + bw/2}" y="${T0 + H + 28}" text-anchor="middle">${r.dow}</text>`; });
+  svg += '</svg>';
+  const tot = { day:'รวม', dow:'', slips:V.slips.length, done:V.slips.filter(x => isDoneSt(x.st)).length, lines:sum(rows,'lines'), q:sum(rows,'q'), g:sum(rows,'g'), miss:sum(rows,'miss'), pct:sum(rows,'q')?sum(rows,'g')/sum(rows,'q'):0, ppl:'', sec:sum(rows,'sec'), spb:sum(rows,'g')&&sum(rows,'sec')?sum(rows,'sec')/sum(rows,'g'):'', bad:sum(rows,'bad') };
+  return `<div class="dcard"><h2>หยิบได้รายวัน</h2>${svg}<div class="dlg"><span><i style="background:var(--line)"></i>ต้องหยิบ</span><span><i style="background:var(--ok)"></i>หยิบได้</span><span>ตัวเลขบนแท่ง = % ครบ</span></div></div>
+   <div class="dcard"><h2>รายวัน <span class="muted">(กดแถว = ดูเฉพาะวันนั้น)</span></h2>${dtable('day', [
+    {k:'day',l:'วันที่'},{k:'dow',l:'วัน'},{k:'slips',l:'ใบ',f:'n'},{k:'done',l:'จบ',f:'n'},{k:'lines',l:'รายการ',f:'n'},{k:'q',l:'ต้องหยิบ',f:'n'},{k:'g',l:'ได้',f:'n'},{k:'miss',l:'ขาด',f:'n'},{k:'pct',l:'% ครบ',f:'p'},{k:'ppl',l:'คนหยิบ',f:'n'},{k:'sec',l:'หยิบจริง (นาที)',f:'m'},{k:'spb',l:'วิ/เล่ม',f:'n'},{k:'bad',l:'ยิงผิด',f:'n'}],
+    rows, { foot: tot, click: { k:'day', go: v => { if (v === 'รวม') return; $('dFrom').value = v; $('dTo').value = v; dashRender(); } } })}</div>`;
+}
+/* ---------- คลัง ---------- */
+function dashWh(V){
+  const by = {}; const B = w => by[w] || (by[w] = { wh:w, slips:{}, lines:0, q:0, g:0, sec:0, per:{}, wall:[] });
+  V.items.forEach(i => { const x = B(i.wh); x.slips[i.s] = 1; x.lines++; x.q += i.q; x.g += i.g; });
+  V.segs.forEach(s => { const x = B(s.wh); x.sec += s.sec; x.per[s.s] = (x.per[s.s] || 0) + s.sec; });
+  V.slips.forEach(s => { if (by[s.wh] && s.wall !== '' && s.wall !== undefined) by[s.wh].wall.push(+s.wall); });
+  const av = a => a.length ? a.reduce((x,y) => x+y, 0) / a.length : '';
+  const rows = Object.values(by).filter(x => x.wh !== '-').map(x => { const per = Object.values(x.per).map(v => v/60), spl = x.sec && x.lines ? x.sec / x.lines : '';
+    return { wh:x.wh, slips:Object.keys(x.slips).length, lines:x.lines, q:x.q, g:x.g, pct:x.q?x.g/x.q:0, hrs:x.sec/3600, avg:av(per), max:per.length?Math.max(...per):'', min:per.length?Math.min(...per):'', wall:av(x.wall), spl, spb:x.g&&x.sec?x.sec/x.g:'', est:spl?spl*30/60:'' }; });
+  rows.sort((a,b) => a.wh.localeCompare(b.wh));
+  const mx = Math.max(1, ...rows.map(r => +r.avg || 0));
+  const bars = rows.map(r => `<div style="display:flex;align-items:center;gap:8px;margin:3px 0;font-size:13px"><span style="width:60px">${esc(r.wh)}</span><div style="flex:1;background:var(--card2);border-radius:4px"><div style="width:${(+r.avg||0)/mx*100}%;background:var(--acc);height:14px;border-radius:4px"></div></div><span style="width:70px;text-align:right">${r.avg===''?'–':(+r.avg).toFixed(0)+' นาที'}</span></div>`).join('');
+  return `<div class="dcard"><h2>เฉลี่ยเวลาหยิบจริงต่อใบ แยกคลัง</h2>${bars}</div>
+   <div class="dcard"><h2>ประเมินรายคลัง <span class="muted">(กดแถว = กรองคลังนั้น)</span></h2>${dtable('wh', [
+    {k:'wh',l:'คลัง'},{k:'slips',l:'ใบ',f:'n'},{k:'lines',l:'รายการ',f:'n'},{k:'q',l:'ต้องหยิบ',f:'n'},{k:'g',l:'ได้',f:'n'},{k:'pct',l:'% ครบ',f:'p'},{k:'hrs',l:'หยิบจริง (ชม.)',f:'1'},
+    {k:'avg',l:'เฉลี่ย/ใบ (นาที)',f:'n'},{k:'max',l:'นานสุด',f:'n'},{k:'min',l:'เร็วสุด',f:'n'},{k:'wall',l:'เปิด→จบ เฉลี่ย (รวมพัก)',f:'n'},{k:'spl',l:'วิ/รายการ',f:'n'},{k:'spb',l:'วิ/เล่ม',f:'n'},{k:'est',l:'ประมาณการ ใบ 30 รายการ (นาที)',f:'n'}],
+    rows, { click: { k:'wh', go: v => setF('dWh', v) } })}
+   <p class="dnote">เฉลี่ย/นานสุด/เร็วสุด = เวลาหยิบจริงของส่วนที่อยู่คลังนั้นในแต่ละใบ · เปิด→จบ = จากกดเปิดถึงกดจบใบ (รวมพัก) ของใบที่คลังนั้นเป็นคลังหลัก</p></div>`;
+}
+/* ---------- พนักงาน ---------- */
+function dashEmp(V){
+  const D = DS.data, by = {}; const B = c => by[c] || (by[c] = { code:c, name:D.names[c] || '', books:0, lines:0, sec:0, fin:{}, bad:0, days:{}, hrs:0, wh:{} });
+  V.items.forEach(i => { if (!i.staff || !i.g) return; const x = B(i.staff); x.books += i.g; x.lines++; const w = x.wh[i.wh] || (x.wh[i.wh] = { b:0, s:0 }); w.b += i.g; });
+  V.segs.forEach(s => { const x = B(s.code); x.sec += s.sec; const w = x.wh[s.wh] || (x.wh[s.wh] = { b:0, s:0 }); w.s += s.sec; });
+  V.slips.forEach(s => { const c = String(s.by).split(' ')[0]; if (c && isDoneSt(s.st)) B(c).fin[s.s] = 1; });
+  V.bad.forEach(b => B(b.code).bad += b.n); V.work.forEach(w => { const x = B(w.code); x.days[w.day] = 1; x.hrs += w.hrs; });
+  const rows = Object.values(by).map(x => ({ code:x.code, name:x.name, days:Object.keys(x.days).length, hrs:x.hrs, act:x.sec/3600, pa:x.hrs?x.sec/3600/x.hrs:'', fin:Object.keys(x.fin).length, books:x.books, lines:x.lines,
+    spb:x.books&&x.sec?x.sec/x.books:'', bph:x.sec?x.books/(x.sec/3600):'', bpd:x.hrs?x.books/x.hrs:'', bad:x.bad, bp100:x.books?x.bad/x.books*100:'' })).sort((a,b) => a.code.localeCompare(b.code));
+  // heatmap คน × คลัง (วิ/เล่ม · ต้องหยิบ ≥ 20 เล่ม)
+  const whs = [...new Set(V.items.map(i => i.wh))].filter(w => w && w !== '-').sort();
+  const vals = []; const hm = rows.map(r => { const o = { code:r.code, name:r.name }; whs.forEach(w => { const c = by[r.code].wh[w]; o[w] = c && c.b >= 20 && c.s ? c.s / c.b : ''; if (o[w] !== '') vals.push(o[w]); }); return o; });
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const col = v => v === '' ? 'transparent' : `hsl(${Math.round(120 * (1 - (hi > lo ? (v - lo) / (hi - lo) : 0)))},55%,38%)`;
+  return `<div class="dcard"><h2>ประเมินพนักงาน <span class="muted">(กดแถว = กรองคนนั้น)</span></h2>${dtable('emp', [
+    {k:'code',l:'รหัส'},{k:'name',l:'ชื่อ'},{k:'days',l:'วันทำงาน',f:'n'},{k:'hrs',l:'ชม. ทำงาน',f:'1'},{k:'act',l:'ชม. หยิบจริง',f:'1'},{k:'pa',l:'% เวลาหยิบ',f:'p'},{k:'fin',l:'ใบที่จบ',f:'n'},
+    {k:'books',l:'เล่มที่หยิบได้',f:'n'},{k:'spb',l:'วิ/เล่ม',f:'n'},{k:'bph',l:'เล่ม/ชม. (หยิบจริง)',f:'n'},{k:'bpd',l:'เล่ม/ชม. (ทั้งวัน)',f:'n'},{k:'bad',l:'ยิงผิด',f:'n'},{k:'bp100',l:'ผิด/100 เล่ม',f:'1'}],
+    rows, { click: { k:'code', go: v => setF('dEmp', v) } })}</div>
+   <div class="dcard"><h2>วินาที / เล่ม แยกคลัง <span class="muted">(เขียว = เร็ว · แดง = ช้า · ว่าง = หยิบไม่ถึง 20 เล่ม)</span></h2>${'<div class="hm">' + dtable('hm', [{k:'code',l:'รหัส'},{k:'name',l:'ชื่อ'}].concat(whs.map(w => ({ k:w, l:w, f:'n', bg: r => col(r[w]) }))), hm) + '</div>'}</div>`;
+}
+/* ---------- ใบหยิบ ---------- */
+function dashSlip(V){
+  const by = {}; V.items.forEach(i => { const x = by[i.s] || (by[i.s] = { lines:0, q:0, g:0 }); x.lines++; x.q += i.q; x.g += i.g; });
+  const sec = {}; V.segs.forEach(s => sec[s.s] = (sec[s.s] || 0) + s.sec);
+  const rows = V.slips.map(x => { const b = by[x.s] || { lines:0, q:0, g:0 };
+    return { day:x.day, s:x.s, no:x.no, name:x.name, st:x.st + (x.edits ? ' ✏️' + x.edits : ''), lines:b.lines, q:b.q, g:b.g, pct:b.q?b.g/b.q:0, by:x.by, done:x.done, wall:x.wall, sec:sec[x.s] || '', spb:b.g&&sec[x.s]?sec[x.s]/b.g:'' }; });
+  return `<div class="dcard"><h2>ใบหยิบ ${rows.length} ใบ <span class="muted">(กดแถว = ดูรายการขาดของใบ)</span></h2>${dtable('slip', [
+    {k:'day',l:'วันที่'},{k:'s',l:'เลขที่ใบหยิบ'},{k:'name',l:'คลัง + ช่องทาง'},{k:'st',l:'สถานะ'},{k:'lines',l:'รายการ',f:'n'},{k:'q',l:'ต้องหยิบ',f:'n'},{k:'g',l:'ได้',f:'n'},{k:'pct',l:'% ครบ',f:'p'},
+    {k:'by',l:'จบโดย'},{k:'done',l:'จบเมื่อ'},{k:'wall',l:'เปิด→จบ (นาที)',f:'n'},{k:'sec',l:'หยิบจริง (นาที)',f:'m'},{k:'spb',l:'วิ/เล่ม',f:'n'}],
+    rows, { click: { k:'s', go: dashSlipDetail } })}</div>`;
+}
+function dashSlipDetail(s){
+  const x = DS.data.sl[s], it = DS.data.items.filter(i => i.s === s), miss = it.filter(i => i.g < i.q);
+  modal(`<h3>ใบหยิบ ${esc(s)}</h3><p class="muted">${esc(x.day)} · ${esc(x.name)} · ${esc(x.st)} ${x.by ? '· จบโดย ' + esc(x.by) : ''}</p>
+    <p>ต้องหยิบ ${nf(sum(it,'q'))} · ได้ ${nf(sum(it,'g'))} · ขาด ${miss.length} รายการ</p>
+    <table><tr><th>คลัง/โซน</th><th>เรื่อง</th><th>เล่ม</th><th class="n">ต้อง</th><th class="n">ได้</th></tr>${miss.map(i => `<tr><td>${esc(i.wh + ' ' + i.zone)}</td><td>${esc(i.t)}</td><td>${esc(i.v)}</td><td class="n">${i.q}</td><td class="n">${i.g}</td></tr>`).join('') || '<tr><td colspan="5">หยิบครบทุกรายการ 🎉</td></tr>'}</table>
+    <button class="sec" id="mN">ปิด</button>`);
+  $('mN').onclick = closeModal;
+}
+/* ---------- ค้นหาสินค้า (รหัส / บาร์โค้ด / ชื่อ) ---------- */
+function dashProd(V){
+  const D = DS.data, by = {};
+  V.items.forEach(i => { const k = i.code + '|' + i.v; const x = by[k] || (by[k] = { k, code:i.code, bc:i.bc, t:i.t, v:i.v, slips:{}, days:{}, whs:{}, ppl:{}, q:0, g:0 });
+    x.slips[i.s] = 1; x.days[D.sl[i.s].day] = 1; x.whs[i.wh + (i.zone ? ' ' + i.zone : '')] = 1; if (i.staff && i.g) x.ppl[i.staff] = 1; x.q += i.q; x.g += i.g; });
+  const rows = Object.values(by).map(x => { const ds = Object.keys(x.days).sort();
+    return { k:x.k, code:x.code, bc:x.bc, t:x.t, v:x.v, slips:Object.keys(x.slips).length, first:ds[0] || '', last:ds[ds.length - 1] || '', wh:Object.keys(x.whs).join(', '), q:x.q, g:x.g, miss:x.q - x.g, pct:x.q ? x.g / x.q : 0, ppl:Object.keys(x.ppl).join(', ') }; })
+    .sort((a,b) => b.q - a.q);
+  const q = $('dQ').value.trim();
+  return `<div class="dcard"><h2>${q ? `ผลค้นหา "${esc(q)}" · ${nf(rows.length)} สินค้า` : 'สินค้าทั้งหมดในช่วงที่เลือก (เรียงตามจำนวนที่ต้องหยิบ)'} <span class="muted">(กดแถว = ดูทุกใบที่มีสินค้านี้)</span></h2>
+   ${q ? '' : '<p class="dnote" style="margin-top:0">พิมพ์รหัสสินค้า บาร์โค้ด หรือชื่อเรื่องในช่อง 🔎 ค้นหา ด้านบน (ยิงบาร์โค้ดใส่ช่องได้เลย)</p>'}
+   ${dtable('prod', [{k:'code',l:'รหัสสินค้า'},{k:'bc',l:'บาร์โค้ด'},{k:'t',l:'ชื่อเรื่อง'},{k:'v',l:'เล่ม'},{k:'wh',l:'ที่ตั้ง'},{k:'slips',l:'กี่ใบ',f:'n'},{k:'first',l:'ครั้งแรก'},{k:'last',l:'ล่าสุด'},
+     {k:'q',l:'ต้องหยิบ',f:'n'},{k:'g',l:'ได้',f:'n'},{k:'miss',l:'ขาด',f:'n'},{k:'pct',l:'% ครบ',f:'p'},{k:'ppl',l:'คนหยิบ'}], rows.slice(0, 500), { click: { k:'k', go: dashProdDetail } })}
+   ${rows.length > 500 ? '<p class="dnote">แสดง 500 แถวแรก · พิมพ์คำค้นให้แคบลง</p>' : ''}</div>`;
+}
+function dashProdDetail(k){
+  const D = DS.data, [code, v] = k.split('|'), it = D.items.filter(i => i.code === code && i.v === v).sort((a,b) => D.sl[a.s].day.localeCompare(D.sl[b.s].day) || a.s.localeCompare(b.s));
+  const t = it.length ? it[0].t : '';
+  modal(`<h3>${esc(t)} ${v ? 'เล่ม ' + esc(v) : ''}</h3><p class="muted">รหัส ${esc(code)} ${it[0] && it[0].bc ? '· บาร์โค้ด ' + esc(it[0].bc) : ''} · ทั้งเดือน ${it.length} ครั้ง · ต้องหยิบ ${nf(sum(it,'q'))} · ได้ ${nf(sum(it,'g'))}</p>
+    <table><tr><th>วันที่</th><th>ใบหยิบ</th><th>ที่ตั้ง</th><th class="n">ต้อง</th><th class="n">ได้</th><th>คนหยิบ</th></tr>${it.map(i => `<tr style="${i.g < i.q ? 'color:var(--soft)' : ''}"><td>${esc(D.sl[i.s].day.slice(5))}</td><td>${esc(i.s)}<br><span class="muted">${esc(D.sl[i.s].name)}</span></td><td>${esc(i.wh + ' ' + i.zone)}</td><td class="n">${i.q}</td><td class="n">${i.g}</td><td>${esc(i.staff)}</td></tr>`).join('')}</table>
+    <p class="dnote">สีแดง = หยิบไม่ครบในใบนั้น</p><button class="sec" id="mN">ปิด</button>`);
+  $('mN').onclick = closeModal;
+}
+/* ---------- รายการขาด ---------- */
+function dashMiss(V){
+  const by = {}; V.items.forEach(i => { if (i.g >= i.q) return; const k = i.code + '|' + i.v; const x = by[k] || (by[k] = { code:i.code, t:i.t, v:i.v, whs:{}, slips:{}, q:0, miss:0, zero:0 });
+    x.whs[i.wh] = 1; x.slips[i.s] = 1; x.q += i.q; x.miss += i.q - i.g; if (!i.g) x.zero++; });
+  const rows = Object.values(by).map(x => ({ code:x.code, t:x.t, v:x.v, wh:Object.keys(x.whs).join(', '), slips:Object.keys(x.slips).length, q:x.q, miss:x.miss, zero:x.zero })).sort((a,b) => b.miss - a.miss).slice(0, 300);
+  return `<div class="dcard"><h2>เรื่องที่ขาดบ่อย (เรียงตามเล่มที่ขาด · สูงสุด 300 แถว)</h2>${dtable('miss', [
+    {k:'code',l:'รหัสสินค้า'},{k:'t',l:'ชื่อเรื่อง'},{k:'v',l:'เล่ม'},{k:'wh',l:'คลัง'},{k:'slips',l:'กี่ใบ',f:'n'},{k:'q',l:'ต้องหยิบ',f:'n'},{k:'miss',l:'ขาด (เล่ม)',f:'n'},{k:'zero',l:'หาไม่เจอเลย (ครั้ง)',f:'n'}], rows)}
+   <p class="dnote">ใช้เช็กสต็อกในระบบไม่ตรงของจริง / ที่ตั้งผิด · กดหัวคอลัมน์เพื่อเรียงใหม่ · ส่งออก CSV ได้</p></div>`;
+}
+/* ---------- เวลาทำงาน ---------- */
+function dashWork(V){
+  const D = DS.data, sec = {};
+  V.segs.forEach(s => { const k = s.day + '|' + s.code; sec[k] = (sec[k] || 0) + s.sec; });
+  const rows = V.work.map(w => ({ day:w.day, code:w.code, name:D.names[w.code] || '', in:w.in, out:w.out, hrs:w.hrs, sec:sec[w.day + '|' + w.code] || 0 })).sort((a,b) => a.day.localeCompare(b.day) || a.code.localeCompare(b.code));
+  rows.forEach(r => r.pa = r.hrs ? r.sec / 3600 / r.hrs : '');
+  return `<div class="dcard"><h2>บันทึกเวลาทำงาน</h2>${dtable('work', [
+    {k:'day',l:'วันที่'},{k:'code',l:'รหัส'},{k:'name',l:'ชื่อ'},{k:'in',l:'เข้างาน'},{k:'out',l:'เลิกงาน'},{k:'hrs',l:'ชั่วโมง',f:'1'},{k:'sec',l:'หยิบจริง (นาที)',f:'m'},{k:'pa',l:'% เวลาหยิบ',f:'p'}],
+    rows, { foot: { day:'รวม', code:'', name:'', in:'', out:'', hrs:sum(rows,'hrs'), sec:sum(rows,'sec'), pa:sum(rows,'hrs') ? sum(rows,'sec')/3600/sum(rows,'hrs') : '' } })}</div>`;
+}
 
 /* ======================= นำเข้าใบหยิบ (แอดมิน) ======================= */
 $('lnkImport').onclick = e => { e.preventDefault(); show('pImport'); loadXlsx(); };
@@ -822,7 +1098,7 @@ async function doImport(replace){
 }
 
 /* ======================= utils ======================= */
-function show(id){ ['pLogin','pSlip','pPick','pSum','pImport'].forEach(p => $(p).classList.toggle('hide', p!==id)); $('foot').classList.toggle('hide', id!=='pPick'); }
+function show(id){ if (id !== 'pDash') document.body.classList.remove('wide'); ['pLogin','pSlip','pPick','pSum','pImport','pDash'].forEach(p => $(p).classList.toggle('hide', p!==id)); $('foot').classList.toggle('hide', id!=='pPick'); }
 function modal(html){ $('modalBox').innerHTML = html; $('modal').classList.remove('hide'); }
 function closeModal(){ $('modal').classList.add('hide'); }
 function busy(id, txt){ const b=$(id); if (txt){ b.dataset.t = b.dataset.t || b.innerHTML; b.textContent = txt; b.disabled = true; } else { if (b.dataset.t) b.innerHTML = b.dataset.t; b.disabled = false; } }
